@@ -9,7 +9,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import com.nadinee.vkapp.data.local.AppDetailsDao
+import com.nadinee.vkapp.data.mapper.toEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
 class AppRepositoryImpl @Inject constructor(
+    private val dao: AppDetailsDao,
     private val api: CatalogApi
 ) : AppRepository {
 
@@ -37,5 +44,24 @@ class AppRepositoryImpl @Inject constructor(
                 id to emulateGetRating(id) // Используем нашу эмуляцию
             }
         }.awaitAll().toMap()
+    }
+    override fun observeAppDetails(id: String): Flow<DomainAppInfo?> {
+        return dao.getAppDetails(id).map { entity ->
+            entity?.toDomain()
+        }
+    }
+
+    override suspend fun toggleWishlist(id: String) {
+        // Получаем текущее состояние из БД.
+        // Так как getAppDetails возвращает Flow, используем .first() чтобы получить значение один раз
+        val currentEntity = dao.getAppDetails(id).first()
+        currentEntity?.let {
+            // Инвертируем значение и сохраняем
+            dao.updateWishlistStatus(id, !it.isInWishlist)
+        }
+    }
+
+    override suspend fun saveAppDetailsToDb(app: DomainAppInfo) {
+        dao.insertAppDetails(app.toEntity())
     }
 }

@@ -1,15 +1,13 @@
 package com.nadinee.vkapp.presentation.details
 
-sealed interface InstallState {
-    data object NotInstalled : InstallState
-    data class Installing(val progress: Int) : InstallState
-    data object Installed : InstallState
-}
+import com.nadinee.vkapp.domain.model.DomainAppInfo
 
-sealed interface AppDetailsState {
-    data object Loading : AppDetailsState
+sealed class AppDetailsState {
+    object Loading : AppDetailsState()
     data class Content(
-        val appName: String,
-        val installState: InstallState = InstallState.NotInstalled
-    ) : AppDetailsState
+        val appDetails: DomainAppInfo,
+        val installState: InstallState = InstallState.NotInstalled,
+        val descriptionCollapsed: Boolean = false
+    ) : AppDetailsState()
+    object Error : AppDetailsState()
 }
